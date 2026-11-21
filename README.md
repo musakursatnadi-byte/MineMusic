@@ -67,7 +67,7 @@ It needs a single-player world called `SelfTestWorld` in `versions/<version>/run
 
 ## Credits
 
-Made by **musakursatnadi**: the idea, the features, the testing and the hand-drawn icon. The code was written with the help of an AI assistant (Claude), and the translations are AI-made too. If you speak one of the languages and see a mistake, please open an issue!
+Made by **MossEr**: the idea, the features, the testing and the hand-drawn icon. The code was written with the help of an AI assistant (Claude), and the translations are AI-made too. If you speak one of the languages and see a mistake, please open an issue!
 
 ---
 
@@ -90,4 +90,4 @@ Minecraft Java Edition için, sadece istemci tarafında çalışan bir mod: **Fa
 
 Derlemek için JDK 25 gerekir: `.\gradlew.bat collectJars` → jar'lar `dist/` klasörüne gelir.
 
-**musakursatnadi** yaptı: fikir, özellikler, testler ve elle çizilmiş ikon. Kod bir yapay zeka asistanının (Claude) yardımıyla yazıldı, çeviriler de yapay zekayla yapıldı.
+**MossEr** yaptı: fikir, özellikler, testler ve elle çizilmiş ikon. Kod bir yapay zeka asistanının (Claude) yardımıyla yazıldı, çeviriler de yapay zekayla yapıldı.

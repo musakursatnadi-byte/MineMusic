@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "MineMusic",
   "description": "Paste a YouTube link or type a song name in the pause menu and listen to it in the background while you play.",
-  "authors": ["musakursatnadi"],
+  "authors": ["MossEr"],
   "contact": {
     "homepage": "https://modrinth.com/mod/minemusic"
   },

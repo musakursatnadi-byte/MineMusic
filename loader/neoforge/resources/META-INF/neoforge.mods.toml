@@ -8,7 +8,7 @@ displayName="MineMusic"
 displayURL="https://modrinth.com/mod/minemusic"
 # The icon is square, so it is an iconFile (NeoForge warns about the old logoFile at every start).
 iconFile="assets/minemusic/icon.png"
-authors="musakursatnadi"
+authors="MossEr"
 description='''Paste a YouTube link or type a song name in the pause menu and listen to it in the background while you play.'''
 
 [[mixins]]
