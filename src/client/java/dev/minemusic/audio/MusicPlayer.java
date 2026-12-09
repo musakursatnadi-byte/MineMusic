@@ -119,10 +119,9 @@ public final class MusicPlayer {
         return INSTANCE;
     }
 
-    /** A link is played as it is; anything else is a song name to search for. */
+    /** A link is played as it is (also without "https://"); anything else is a song name to search for. */
     public static boolean isLink(String text) {
-        String t = text.trim();
-        return t.startsWith("http://") || t.startsWith("https://");
+        return YtDlp.isLink(text);
     }
 
     /** Looks up the first few YouTube results for a song name, on its own thread. */

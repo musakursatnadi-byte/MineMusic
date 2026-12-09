@@ -10,6 +10,7 @@ import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
@@ -25,6 +26,9 @@ final class YtDlp {
     private static final int SEARCH_TRIES = 5;
     private static final int EXIT_MAX_DOWNLOADS = 101;
     private static final Pattern MIX_LINK = Pattern.compile("[?&]list=RD(?:AMVM)?([A-Za-z0-9_-]{11})(?:&|$)");
+    // A link pasted without "https://", like "youtube.com/watch?v=..." or "youtu.be/...":
+    // a web address (name.name/...) with no spaces. A song name has spaces or no "site.xx/" start.
+    private static final Pattern BARE_LINK = Pattern.compile("(?i)(?:[a-z0-9-]+\\.)+[a-z]{2,}/\\S*");
 
     record Track(String title, Path file, int durationSeconds) {
     }
@@ -214,22 +218,34 @@ final class YtDlp {
         return cmd;
     }
 
-    private static boolean isLink(String input) {
-        return input.startsWith("http://") || input.startsWith("https://");
+    /** A link is played as it is (with or without "https://"); anything else is a song name. */
+    static boolean isLink(String input) {
+        String t = input.trim();
+        return hasScheme(t) || BARE_LINK.matcher(t).matches();
+    }
+
+    private static boolean hasScheme(String t) {
+        String lower = t.toLowerCase(Locale.ROOT);
+        return lower.startsWith("http://") || lower.startsWith("https://");
     }
 
     /**
+     * The link as yt-dlp needs it: "https://" is added when it was left out.
      * A YouTube Mix page (".../playlist?list=RD" + a video id) cannot be opened ("this playlist
      * type is unviewable"), but the id in it is the song the Mix starts from, so that one plays.
      */
     static String link(String input) {
-        if (!input.contains("v=")) {
-            Matcher mix = MIX_LINK.matcher(input);
+        String url = input.trim();
+        if (!hasScheme(url)) {
+            url = "https://" + url;
+        }
+        if (!url.contains("v=")) {
+            Matcher mix = MIX_LINK.matcher(url);
             if (mix.find()) {
                 return "https://www.youtube.com/watch?v=" + mix.group(1);
             }
         }
-        return input;
+        return url;
     }
 
     /** yt-dlp needs a JavaScript program (deno) to read YouTube; on Windows it is our own copy. */
