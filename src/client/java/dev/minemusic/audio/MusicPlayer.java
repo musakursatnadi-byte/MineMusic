@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
 import javax.sound.sampled.AudioFormat;
@@ -34,7 +35,7 @@ public final class MusicPlayer {
 
     private static final int SAMPLE_RATE = 48000;
     private static final int BYTES_PER_FRAME = 4; // 16-bit stereo
-    private static final Duration YTDLP_UPDATE_INTERVAL = Duration.ofDays(7);
+    private static final Duration YTDLP_UPDATE_INTERVAL = Duration.ofDays(3);
     private static final int SEARCH_RESULTS = 5;
 
     /** One YouTube search result: the link to play and what the results screen shows. */
@@ -96,6 +97,8 @@ public final class MusicPlayer {
     private volatile long playedFrames;
     private volatile boolean paused;
     private volatile boolean triedUpdate;
+    // Not "this": updating can take a while and the game thread calls the synchronized methods.
+    private final Object updateLock = new Object();
     private volatile DoubleSupplier gameVolume = () -> 1.0;
     // The downloaded song that is playing, or null.
     private volatile YtDlp.Track currentTrack;
@@ -138,18 +141,16 @@ public final class MusicPlayer {
         try {
             Tools.ensure(progress, () -> search.cancelled);
             progress.accept(new Message("minemusic.search.searching"));
-            updateYtDlpIfOld(progress);
+            BooleanSupplier cancelled = () -> search.cancelled;
+            updateYtDlpIfOld(progress, cancelled);
             List<YtDlp.Found> found;
             try {
                 found = YtDlp.search(search.query, SEARCH_RESULTS, processes);
             } catch (IOException first) {
                 // As with playing: a fresh yt-dlp usually fixes it. Try that once per game start.
-                if (triedUpdate || search.cancelled) {
+                if (search.cancelled || !updateOnce(progress, cancelled)) {
                     throw first;
                 }
-                triedUpdate = true;
-                progress.accept(new Message("minemusic.status.updating"));
-                YtDlp.update(processes);
                 found = YtDlp.search(search.query, SEARCH_RESULTS, processes);
             }
             search.results = found.stream()
@@ -675,28 +676,58 @@ public final class MusicPlayer {
 
     private YtDlp.Track fetch(int id, String input) throws IOException, InterruptedException {
         Consumer<Message> progress = msg -> update(id, State.LOADING, msg);
-        updateYtDlpIfOld(progress);
+        BooleanSupplier cancelled = () -> !isCurrent(id);
+        updateYtDlpIfOld(progress, cancelled);
         try {
-            return YtDlp.fetch(input, progress, () -> !isCurrent(id), processes);
+            return YtDlp.fetch(input, progress, cancelled, processes);
         } catch (IOException first) {
             // YouTube changes often; a fresh yt-dlp usually fixes it. Try that once per game start.
-            if (triedUpdate || !isCurrent(id)) {
+            if (!isCurrent(id) || !updateOnce(progress, cancelled)) {
                 throw first;
             }
-            triedUpdate = true;
-            update(id, State.LOADING, new Message("minemusic.status.updating"));
-            YtDlp.update(processes);
-            return YtDlp.fetch(input, progress, () -> !isCurrent(id), processes);
+            return YtDlp.fetch(input, progress, cancelled, processes);
         }
     }
 
-    /** yt-dlp is updated once a week; YouTube changes often and old versions stop working. */
-    private void updateYtDlpIfOld(Consumer<Message> progress) throws IOException, InterruptedException {
+    /**
+     * yt-dlp is kept fresh, because YouTube changes often and old versions stop working: it is
+     * updated every few days, and at once when it has warned that it is too old for YouTube.
+     */
+    private void updateYtDlpIfOld(Consumer<Message> progress, BooleanSupplier cancelled) throws InterruptedException {
         Path exe = Path.of(Tools.ytDlp());
-        if (Files.isRegularFile(exe) && olderThan(exe, YTDLP_UPDATE_INTERVAL)) {
+        boolean old = Files.isRegularFile(exe) && olderThan(exe, YTDLP_UPDATE_INTERVAL);
+        if (old || YtDlp.seemsOutdated()) {
+            updateOnce(progress, cancelled);
+        }
+    }
+
+    /**
+     * Updates yt-dlp, at most once per game start; returns true when it was updated now.
+     * When "yt-dlp -U" fails, the newest yt-dlp.exe is downloaded again. When that fails too,
+     * the old one is kept and the file date is left alone, so the next game start tries again.
+     */
+    private boolean updateOnce(Consumer<Message> progress, BooleanSupplier cancelled) throws InterruptedException {
+        synchronized (updateLock) {
+            if (triedUpdate) {
+                return false;
+            }
+            triedUpdate = true;
             progress.accept(new Message("minemusic.status.updating"));
-            YtDlp.update(processes);
-            Files.setLastModifiedTime(exe, FileTime.fromMillis(System.currentTimeMillis()));
+            try {
+                boolean updated = YtDlp.update(processes) || Tools.redownloadYtDlp(progress, cancelled);
+                if (updated) {
+                    YtDlp.markUpdated();
+                    Path exe = Path.of(Tools.ytDlp());
+                    if (Files.isRegularFile(exe)) {
+                        // "Checked now", also when it already was the newest version.
+                        Files.setLastModifiedTime(exe, FileTime.fromMillis(System.currentTimeMillis()));
+                    }
+                }
+                return updated;
+            } catch (IOException e) {
+                LOGGER.warn("MineMusic could not update yt-dlp", e);
+                return false;
+            }
         }
     }
 

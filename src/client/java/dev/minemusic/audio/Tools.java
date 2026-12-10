@@ -110,6 +110,18 @@ public final class Tools {
         }
     }
 
+    /**
+     * Downloads the newest yt-dlp.exe over the old one, for when "yt-dlp -U" could not update it.
+     * Only on Windows (elsewhere yt-dlp comes from the system); returns false there.
+     */
+    static boolean redownloadYtDlp(Consumer<Message> status, BooleanSupplier cancelled) throws IOException, InterruptedException {
+        if (!WINDOWS) {
+            return false;
+        }
+        download(YTDLP_URL, Path.of(ytDlp()), "yt-dlp", status, cancelled);
+        return true;
+    }
+
     private static void download(String url, Path target, String label, Consumer<Message> status, BooleanSupplier cancelled)
             throws IOException, InterruptedException {
         status.accept(new Message("minemusic.status.downloading_tool", label));

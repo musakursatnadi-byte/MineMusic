@@ -29,6 +29,15 @@ final class YtDlp {
     // A link pasted without "https://", like "youtube.com/watch?v=..." or "youtu.be/...":
     // a web address (name.name/...) with no spaces. A song name has spaces or no "site.xx/" start.
     private static final Pattern BARE_LINK = Pattern.compile("(?i)(?:[a-z0-9-]+\\.)+[a-z]{2,}/\\S*");
+    // Warnings an old yt-dlp prints when YouTube has changed: the song may still play, but
+    // some formats are missing and the next change can break it, so yt-dlp should be updated.
+    private static final List<String> OUTDATED_WARNINGS = List.of(
+            "n challenge solving failed",
+            "Signature solving failed",
+            "Confirm you are on the latest version");
+
+    /** Set when yt-dlp printed one of {@link #OUTDATED_WARNINGS}; cleared after an update. */
+    private static volatile boolean outdated;
 
     record Track(String title, Path file, int durationSeconds) {
     }
@@ -94,6 +103,7 @@ final class YtDlp {
                 if (cancelled.getAsBoolean()) {
                     throw new InterruptedException();
                 }
+                noteOutdated(line);
                 if (line.startsWith("MMID ")) {
                     id = line.substring(5).trim();
                 } else if (line.startsWith("MMTITLE ")) {
@@ -146,6 +156,7 @@ final class YtDlp {
             String title = null;
             String line;
             while ((line = out.readLine()) != null) {
+                noteOutdated(line);
                 if (line.startsWith("MMTITLE ")) {
                     title = line.substring(8).trim();
                 }
@@ -177,6 +188,7 @@ final class YtDlp {
         try (BufferedReader out = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = out.readLine()) != null) {
+                noteOutdated(line);
                 if (line.startsWith("MMRES ")) {
                     String[] parts = line.substring(6).split("\\|", 3);
                     if (parts.length == 3 && !parts[0].isBlank()) {
@@ -256,14 +268,48 @@ final class YtDlp {
         }
     }
 
-    /** Asks yt-dlp to update itself; YouTube changes often and old versions stop working. */
-    static void update(ProcessTracker tracker) throws IOException, InterruptedException {
+    /**
+     * Asks yt-dlp to update itself; YouTube changes often and old versions stop working.
+     * Returns false when it could not (no internet, GitHub refused, the file is in use ...).
+     */
+    static boolean update(ProcessTracker tracker) throws IOException, InterruptedException {
         Process process = tracker.start(List.of(Tools.ytDlp(), "-U"));
-        try {
-            process.getInputStream().transferTo(java.io.OutputStream.nullOutputStream());
-            process.waitFor();
+        try (BufferedReader out = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            boolean error = false;
+            String line;
+            while ((line = out.readLine()) != null) {
+                if (line.startsWith("ERROR:")) {
+                    error = true;
+                }
+            }
+            // A failed update ends with an ERROR line and exit code 100 (or 1).
+            boolean ok = process.waitFor() == 0 && !error;
+            if (ok) {
+                markUpdated();
+            }
+            return ok;
         } finally {
             tracker.finish(process);
+        }
+    }
+
+    /** True when yt-dlp has warned that it is too old for YouTube (see {@link #OUTDATED_WARNINGS}). */
+    static boolean seemsOutdated() {
+        return outdated;
+    }
+
+    static void markUpdated() {
+        outdated = false;
+    }
+
+    private static void noteOutdated(String line) {
+        if (line.startsWith("WARNING:") || line.startsWith("ERROR:")) {
+            for (String warning : OUTDATED_WARNINGS) {
+                if (line.contains(warning)) {
+                    outdated = true;
+                    return;
+                }
+            }
         }
     }
 
