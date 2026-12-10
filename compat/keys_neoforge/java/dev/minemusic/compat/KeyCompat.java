@@ -7,7 +7,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 
-/** NeoForge (Minecraft 26.x): key mappings are handed to NeoForge when it asks for them. */
+/** NeoForge (Minecraft 1.21.11+): key mappings are handed to NeoForge when it asks for them. */
 public final class KeyCompat {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath("minemusic", "main"));
     private static final List<KeyMapping> MAPPINGS = new ArrayList<>();

@@ -23,6 +23,7 @@ public final class MineMusicClient {
     private static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
     private static boolean inWorld;
+    private static boolean stoppedGameMusicWhilePaused;
 
     private MineMusicClient() {
     }
@@ -39,6 +40,21 @@ public final class MineMusicClient {
     public static void endTick(Minecraft minecraft) {
         MineMusicKeys.tick(minecraft);
         turnOffAfterLeaving(minecraft);
+        quietGameMusicWhilePaused(minecraft);
+    }
+
+    /**
+     * Minecraft 1.21.1 - 1.21.5 do not tick their music while a singleplayer game is paused (for
+     * example while MineMusic's own screen is open), so MusicManagerMixin would only silence it once
+     * the menu closes. While paused, stop the game's music here, once per song.
+     */
+    private static void quietGameMusicWhilePaused(Minecraft minecraft) {
+        if (!MusicPlayer.get().shouldMuteGameMusic()) {
+            stoppedGameMusicWhilePaused = false;
+        } else if (minecraft.isPaused() && !stoppedGameMusicWhilePaused) {
+            minecraft.getMusicManager().stopPlaying();
+            stoppedGameMusicWhilePaused = true;
+        }
     }
 
     /**

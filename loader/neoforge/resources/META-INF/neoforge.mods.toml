@@ -1,4 +1,4 @@
-license="MIT"
+${loader_lines}license="MIT"
 issueTrackerURL="https://github.com/musakursatnadi-byte/MineMusic/issues"
 
 [[mods]]

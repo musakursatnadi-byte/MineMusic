@@ -20,14 +20,13 @@ import java.util.function.Supplier;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
 import net.minecraft.client.sounds.MusicManager;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -45,7 +44,6 @@ public final class SelfTest {
     private static final String LINK = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
     private static final String SONG_1 = "C418 Sweden";
     private static final String SONG_2 = "C418 Wet Hands";
-    static final KeyEvent ENTER = new KeyEvent(InputConstants.KEY_RETURN, 0, 0);
     private static final int KEY_F8 = InputConstants.KEY_F8;
     private static final int KEY_F9 = InputConstants.KEY_F9;
     private static final int KEY_F10 = InputConstants.KEY_F10;
@@ -58,12 +56,7 @@ public final class SelfTest {
     public static void start() {
         // -Pselftestmode=galeri takes the Modrinth gallery screenshots instead of testing.
         String mode = System.getProperty("minemusic.selftest", "");
-        Runnable test = switch (mode) {
-            case "galeri" -> GalleryTest::run;
-            case "galeri-listeler" -> GalleryTest::runLists;
-            case "galeri-arama" -> GalleryTest::runSearch;
-            default -> SelfTest::run;
-        };
+        Runnable test = mode.startsWith("galeri") ? () -> runGallery(mode) : SelfTest::run;
         Thread thread = new Thread(() -> {
             // NeoForge builds the mods before Minecraft itself exists: wait for it first.
             while (Minecraft.getInstance() == null) {
@@ -88,6 +81,7 @@ public final class SelfTest {
         player.createList("SelfTest");
         int testList = player.getSelectedList();
         try {
+            createWorldIfMissing(mc);
             log("dünyanın yüklenmesi bekleniyor");
             waitFor("dünya yüklendi", () -> mc.player != null && mc.level != null, 300);
             sleep(8);
@@ -106,7 +100,7 @@ public final class SelfTest {
             if (mineMusic == null) {
                 return;
             }
-            onMain(() -> mineMusic.onPress(ENTER));
+            onMain(() -> TestCompat.press(mineMusic));
             sleep(1);
             check(onMainGet(() -> TestCompat.screen(mc) instanceof MineMusicScreen), "MineMusic butonu MineMusic ekranını açtı");
             onMain(() -> player.clearPlaylist());
@@ -114,7 +108,15 @@ public final class SelfTest {
             shot(mc, "1-minemusic-ekrani");
 
             // --- Minecraft's own music goes quiet ---
-            onMain(() -> mc.getMusicManager().startPlaying(mc.getSituationalMusic()));
+            // 26.4 can have no situational music for a moment after the world loads: try again for a while.
+            for (int attempt = 0; attempt < 20; attempt++) {
+                try {
+                    onMain(() -> mc.getMusicManager().startPlaying(mc.getSituationalMusic()));
+                    break;
+                } catch (java.util.concurrent.ExecutionException e) {
+                    sleep(1);
+                }
+            }
             sleep(2);
             check(vanillaMusicPlaying(mc), "Test için Minecraft müziği başlatıldı");
             playAndWait(mc, LINK, "link");
@@ -135,7 +137,7 @@ public final class SelfTest {
             shot(mc, "2a-arama-sonuclari");
             Button second = results.get(1);
             String secondLabel = second.getMessage().getString();
-            onMain(() -> second.onPress(ENTER));
+            onMain(() -> TestCompat.press(second));
             waitPlaying(mc, "Seçilen 2. sonuç çalmaya başladı");
             String picked = player.getTitle();
             check(secondLabel.startsWith("▶ " + picked.substring(0, Math.min(15, picked.length())))
@@ -197,7 +199,7 @@ public final class SelfTest {
             check(player.getTitle().equals(playingSong) && player.getState() == MusicPlayer.State.PLAYING, "Liste değişince çalan şarkı kesilmedi: " + player.getTitle());
             shot(mc, "4b-yeni-liste");
             Button left = onMainGet(() -> findLiteral(TestCompat.screen(mc), "◀"));
-            onMain(() -> left.onPress(ENTER));
+            onMain(() -> TestCompat.press(left));
             sleep(1);
             check(player.getSelectedList() != newList, "◀ ile öbür listeye geçildi (liste " + player.getSelectedList() + ")");
             onMain(() -> player.selectList(newList));
@@ -348,7 +350,7 @@ public final class SelfTest {
         if (button == null) {
             throw new IllegalStateException("'" + key + "' butonu bulunamadı");
         }
-        onMain(() -> button.onPress(ENTER));
+        onMain(() -> TestCompat.press(button));
     }
 
     /** In "Other results": "+" next to the first result adds it, and the "+" turns into a tick. */
@@ -356,7 +358,7 @@ public final class SelfTest {
         typeAndPress(mc, song, "minemusic.screen.more_results");
         List<Button> results = waitForResults(mc);
         Button plus = onMainGet(() -> findLiteral(TestCompat.screen(mc), "+"));
-        onMain(() -> plus.onPress(ENTER));
+        onMain(() -> TestCompat.press(plus));
         sleep(1);
         Button tick = onMainGet(() -> findLiteral(TestCompat.screen(mc), "✔"));
         check(!tick.active, "'+' ile listeye eklendi: " + results.get(0).getMessage().getString());
@@ -429,9 +431,70 @@ public final class SelfTest {
         throw new IllegalStateException(type.getSimpleName() + " bulunamadı");
     }
 
+    /**
+     * A Minecraft version tested for the first time has no SelfTestWorld yet: make one through the
+     * Create World screen. openFresh is looked up by name because its second argument changed over time.
+     */
+    private static void createWorldIfMissing(Minecraft mc) throws Exception {
+        if (Files.isDirectory(mc.gameDirectory.toPath().resolve("saves").resolve("SelfTestWorld"))) {
+            return;
+        }
+        log("SelfTestWorld yok, yeni dünya oluşturuluyor");
+        waitFor("oyun açıldı", () -> !loadingOverlay(mc) && TestCompat.screen(mc) != null, 300);
+        sleep(8);
+        onMain(() -> {
+            try {
+                for (java.lang.reflect.Method open : CreateWorldScreen.class.getMethods()) {
+                    if (!open.getName().equals("openFresh") || open.getParameterCount() != 2) {
+                        continue;
+                    }
+                    Class<?> second = open.getParameterTypes()[1];
+                    Object parent = second == Runnable.class
+                            ? (Runnable) () -> Compat.setScreen(mc, new TitleScreen())
+                            : new TitleScreen();
+                    open.invoke(null, mc, parent);
+                    return;
+                }
+                throw new IllegalStateException("CreateWorldScreen.openFresh bulunamadı");
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        waitFor("dünya oluşturma ekranı açıldı", () -> TestCompat.screen(mc) instanceof CreateWorldScreen, 60);
+        sleep(2);
+        onMain(() -> find(TestCompat.screen(mc), EditBox.class).setValue("SelfTestWorld"));
+        Button create = onMainGet(() -> findButton(TestCompat.screen(mc), "selectWorld.create"));
+        check(create != null, "Yeni dünya oluştur butonu bulundu");
+        onMain(() -> TestCompat.press(create));
+    }
+
+    /** True while the loading overlay is shown. Minecraft.getOverlay() is gone in 26.2+, where this is always false. */
+    private static boolean loadingOverlay(Minecraft mc) {
+        try {
+            return Minecraft.class.getMethod("getOverlay").invoke(mc) != null;
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
+    /** The gallery test is not compiled for Minecraft 1.21.1 - 1.21.8, so it is looked up by name. */
+    private static void runGallery(String mode) {
+        String method = switch (mode) {
+            case "galeri-listeler" -> "runLists";
+            case "galeri-arama" -> "runSearch";
+            default -> "run";
+        };
+        try {
+            java.lang.reflect.Method run = Class.forName("dev.minemusic.devtest.GalleryTest").getDeclaredMethod(method);
+            run.setAccessible(true);
+            run.invoke(null);
+        } catch (ReflectiveOperationException e) {
+            LOG.error("[SELFTEST] galeri testi bu sürümde yok", e);
+        }
+    }
+
     static void shot(Minecraft mc, String name) throws Exception {
-        onMain(() -> Screenshot.grab(mc.gameDirectory, "selftest-" + name + ".png", TestCompat.renderTarget(mc), 1, msg -> {
-        }));
+        onMain(() -> TestCompat.screenshot(mc, "selftest-" + name + ".png"));
         log("ekran görüntüsü: selftest-" + name + ".png");
         sleep(1);
     }

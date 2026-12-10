@@ -40,6 +40,10 @@ subprojects {
                     new File(common, 'loader/neoforge/resources')
             ]
             resources.exclude 'fabric.mod.json'
+            if (selftest && project.property('testcompat') == 'test_legacy') {
+                // The gallery test uses newer screens; 1.21.1 - 1.21.8 only run the self test.
+                java.exclude '**/GalleryTest.java'
+            }
         }
     }
 
@@ -76,7 +80,10 @@ subprojects {
                 neo_range      : project.property('neo_range'),
                 minecraft_range: project.property('minecraft_range'),
                 // Only used by the mixin config.
-                java_version   : project.property('mixin_java')
+                java_version   : project.property('mixin_java'),
+                // NeoForge for Minecraft 1.21.x still requires these two lines; 26.x does not need them.
+                loader_lines   : project.findProperty('toml_loader_lines') == 'true'
+                        ? 'modLoader="javafml"\nloaderVersion="[1,)"\n' : ''
         ]
         inputs.properties props
         filesMatching(['META-INF/neoforge.mods.toml', '*.mixins.json']) {

@@ -11,7 +11,9 @@ rootProject.name = 'MineMusic-Forge'
 
 // Each Minecraft version is its own subproject under forge/versions/<mc>.
 // They compile the same shared code as the Fabric jars (../src) plus the Forge entry point (../loader/forge).
-def mcVersions = ['26.1.2', '26.2', '26.3']
+// Only Minecraft versions that have a recommended (stable) Forge build, plus the newest one.
+def mcVersions = ['1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11',
+                  '26.1.2', '26.2', '26.3', '26.4']
 mcVersions.each { mc ->
     def name = 'forge' + mc.replace('.', '_')
     include name

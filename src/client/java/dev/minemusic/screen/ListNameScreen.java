@@ -1,7 +1,7 @@
 package dev.minemusic.screen;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import dev.minemusic.compat.Compat;
+import dev.minemusic.compat.EnterKeyScreen;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -9,14 +9,10 @@ import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
 import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 /** Asks for a playlist's name (for a new list or a rename). Enter or Done saves, Cancel goes back. */
-public final class ListNameScreen extends Screen {
-    // From Minecraft itself: the numbers changed in 26.3.
-    private static final int KEY_ENTER = InputConstants.KEY_RETURN;
-    private static final int KEY_KEYPAD_ENTER = InputConstants.KEY_NUMPADENTER;
+public final class ListNameScreen extends EnterKeyScreen {
     private static final int MAX_LENGTH = 32;
 
     private final Screen parent;
@@ -59,12 +55,8 @@ public final class ListNameScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (event.key() == KEY_ENTER || event.key() == KEY_KEYPAD_ENTER) {
-            done();
-            return true;
-        }
-        return super.keyPressed(event);
+    protected void onEnter() {
+        done();
     }
 
     @Override

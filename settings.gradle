@@ -9,9 +9,12 @@ rootProject.name = 'MineMusic'
 
 // Each Minecraft version is its own subproject under versions/<mc>.
 // They all compile the shared code in src/ (plus compat/<group>/ for small API differences).
-// 1.21.3 – 1.21.10 are no longer built (never published); their folders under versions/ are kept.
+// A jar may cover several patch versions (see minecraft_dep / mc_label in its gradle.properties):
+// 1.21.2 covers 1.21.2-1.21.3, 1.21.6 covers 1.21.6-1.21.8, 1.21.9 covers 1.21.9-1.21.10, 26.1 covers 26.1.x.
+// The old 1.21.3, 1.21.7 and 1.21.10 folders are no longer built; they are kept.
 // 26.1.2 only exists to test the 26.1.x jar's code on 26.1.2; it is not published.
-def mcVersions = ['1.21.11', '26.1', '26.1.2', '26.2', '26.3']
+def mcVersions = ['1.21.1', '1.21.2', '1.21.4', '1.21.5', '1.21.6', '1.21.9', '1.21.11',
+                  '26.1', '26.1.2', '26.2', '26.3', '26.4']
 mcVersions.each { mc ->
     def name = 'mc' + mc.replace('.', '_')
     include name

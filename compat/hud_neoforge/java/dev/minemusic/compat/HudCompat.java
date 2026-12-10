@@ -7,7 +7,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 
-/** NeoForge (Minecraft 26.x): the song-name line is one more HUD layer, drawn above all the others. */
+/** NeoForge (Minecraft 26.1 - 26.3): the song-name line is one more HUD layer, drawn above all the others. */
 public final class HudCompat {
     private HudCompat() {
     }

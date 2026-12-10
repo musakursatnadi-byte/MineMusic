@@ -4,9 +4,9 @@
 
 A client-side mod for Minecraft Java Edition:
 
-- [Fabric](https://fabricmc.net/) (with Fabric API): 1.21.11, 26.1.x, 26.2 and 26.3
-- [Forge](https://files.minecraftforge.net/): 26.1.2, 26.2 and 26.3
-- [NeoForge](https://neoforged.net/): 26.1.2, 26.2 and 26.3
+- [Fabric](https://fabricmc.net/) (with Fabric API): every version from 1.21.1 to 26.4
+- [Forge](https://files.minecraftforge.net/): 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3 and 26.4
+- [NeoForge](https://neoforged.net/): 1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3 and 26.4
 
 - Download: [modrinth.com/mod/minemusic](https://modrinth.com/mod/minemusic)
 - License: [MIT](LICENSE). You may use, share and change it; keep the license and the author's name.
@@ -38,7 +38,7 @@ Please use it for your own listening and respect the artists' work.
 
 ## Building
 
-You need a **JDK 25** (the 1.21.11 jar is built for Java 21 with it).
+You need a **JDK 25** (the 1.21.x jars are built for Java 21 with it).
 
 ```powershell
 $env:JAVA_HOME = 'C:\path\to\jdk-25'
@@ -57,7 +57,7 @@ The NeoForge jars are one more separate build in `neoforge/` (ModDevGradle):
 
 There is an automatic in-game test (`devtest/`, only compiled with `-Pselftest=<project>`), for example
 `.\gradlew.bat :mc26_2:runClient -Pselftest=mc26_2 "--args=--quickPlaySingleplayer SelfTestWorld"`.
-It needs a single-player world called `SelfTestWorld` in `versions/<version>/run/saves/` (not included). `-Pselftesthome=<folder>` makes it use a copy of the MineMusic folder instead of your own.
+It plays in a single-player world called `SelfTestWorld` in `versions/<version>/run/saves/` and creates one if it is missing. `-Pselftesthome=<folder>` makes it use a copy of the MineMusic folder instead of your own.
 
 ## Project layout
 
@@ -79,7 +79,7 @@ Made by **MossEr**: the idea, the features, the testing and the hand-drawn icon.
 
 **Minecraft oynarken kendi müziğini dinle.** **Esc**'ye bas, **MineMusic**'e tıkla, bir YouTube linki yapıştır ya da şarkının adını yaz, **Çal**'a bas. Sen oynarken müzik arka planda çalmaya devam eder.
 
-Minecraft Java Edition için, sadece istemci tarafında çalışan bir mod: **Fabric** (1.21.11, 26.1.x, 26.2, 26.3), **Forge** ve **NeoForge** (26.1.2, 26.2, 26.3). İndirmek için: [modrinth.com/mod/minemusic](https://modrinth.com/mod/minemusic). Lisans: [MIT](LICENSE). Kullanabilir, paylaşabilir ve değiştirebilirsin; lisansı ve yapanın adını koruman yeter.
+Minecraft Java Edition için, sadece istemci tarafında çalışan bir mod: **Fabric** (1.21.1’den 26.4’e kadar her sürüm), **Forge** ve **NeoForge** (1.21.1, 1.21.3, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11, 26.1.2, 26.2, 26.3, 26.4). İndirmek için: [modrinth.com/mod/minemusic](https://modrinth.com/mod/minemusic). Lisans: [MIT](LICENSE). Kullanabilir, paylaşabilir ve değiştirebilirsin; lisansı ve yapanın adını koruman yeter.
 
 Tanıtım videosu: [youtu.be/7sVCGJP1HAo](https://youtu.be/7sVCGJP1HAo)
 

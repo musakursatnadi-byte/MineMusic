@@ -31,7 +31,9 @@ subprojects {
 
     sourceSets {
         main {
-            java.srcDirs = [new File(common, 'src/client/java'), new File(common, 'loader/forge/java')] +
+            // forge_loader: Minecraft 1.21.1 - 1.21.5 (Forge 52 - 55) use the older event bus in loader/forge_eb6.
+            def loader = project.findProperty('forge_loader') ?: 'forge'
+            java.srcDirs = [new File(common, 'src/client/java'), new File(common, "loader/${loader}/java")] +
                     project.property('compat').split(',').collect { new File(common, "compat/${it.trim()}/java") } +
                     (selftest ? [new File(common, 'devtest/java'),
                                  new File(common, "devtest/compat/${project.property('testcompat')}/java")] : [])
@@ -41,6 +43,10 @@ subprojects {
                     new File(common, 'loader/forge/resources')
             ]
             resources.exclude 'fabric.mod.json'
+            if (selftest && project.property('testcompat') == 'test_legacy') {
+                // The gallery test uses newer screens; 1.21.1 - 1.21.8 only run the self test.
+                java.exclude '**/GalleryTest.java'
+            }
         }
     }
 
@@ -74,7 +80,10 @@ subprojects {
 
     dependencies {
         implementation minecraft.dependency("net.minecraftforge:forge:${mc}-${project.property('forge_version')}")
-        annotationProcessor "net.minecraftforge:eventbus-validator:${project.property('eventbus_validator')}"
+        // Only the newer event bus (Forge 56+) has a validator.
+        if (project.hasProperty('eventbus_validator')) {
+            annotationProcessor "net.minecraftforge:eventbus-validator:${project.property('eventbus_validator')}"
+        }
     }
 
     processResources {
@@ -84,7 +93,10 @@ subprojects {
                 minecraft_range  : project.property('minecraft_range'),
                 // Only used by the mixin config: the highest Java level Forge's Mixin knows.
                 java_version     : project.property('mixin_java'),
-                pack_format      : project.property('pack_format')
+                // Minecraft 1.21.9+ reads min_format / max_format; older versions read pack_format.
+                pack_formats     : project.findProperty('pack_legacy') == 'true'
+                        ? "\"pack_format\": ${project.property('pack_format')}"
+                        : "\"min_format\": ${project.property('pack_format')},\n    \"max_format\": ${project.property('pack_format')}"
         ]
         inputs.properties props
         filesMatching(['META-INF/mods.toml', 'pack.mcmeta', '*.mixins.json']) {

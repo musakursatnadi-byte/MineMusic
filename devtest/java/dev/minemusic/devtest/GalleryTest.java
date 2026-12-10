@@ -25,7 +25,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractScrollArea;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -176,8 +175,7 @@ final class GalleryTest {
             }
             log("  indirme anı: " + player.getState() + " " + (player.getStatus() == null ? "-" : player.getStatus().key()));
             onMain(() -> TestCompat.clearOverlays(mc));
-            onMain(() -> Screenshot.grab(mc.gameDirectory, "gallery-09-downloading.png", TestCompat.renderTarget(mc), 1, msg -> {
-            }));
+            onMain(() -> TestCompat.screenshot(mc, "gallery-09-downloading.png"));
             log("galeri resmi: gallery-09-downloading.png");
             waitPlaying(mc, "Yeni şarkı indi ve çalıyor");
 
@@ -261,7 +259,7 @@ final class GalleryTest {
             sleep(1);
             Button button = onMainGet(() -> SelfTest.findButton(TestCompat.screen(mc), key));
             if (button != null) {
-                onMain(() -> button.onPress(SelfTest.ENTER));
+                onMain(() -> TestCompat.press(button));
                 return;
             }
             log("  '" + key + "' bulunamadı, açık ekran: " + onMainGet(() -> String.valueOf(TestCompat.screen(mc))));
@@ -308,7 +306,7 @@ final class GalleryTest {
         parkMouse(mc);
         gallery(mc, "16-search-results");
         Button plus = onMainGet(() -> SelfTest.findLiteral(TestCompat.screen(mc), "+"));
-        onMain(() -> plus.onPress(SelfTest.ENTER));
+        onMain(() -> TestCompat.press(plus));
         parkMouse(mc);
         gallery(mc, "17-search-added");
         onMain(() -> Compat.setScreen(mc, null));
@@ -370,8 +368,7 @@ final class GalleryTest {
         ensureAlive(mc);
         onMain(() -> TestCompat.clearOverlays(mc));
         sleep(1);
-        onMain(() -> Screenshot.grab(mc.gameDirectory, "gallery-" + name + ".png", TestCompat.renderTarget(mc), 1, msg -> {
-        }));
+        onMain(() -> TestCompat.screenshot(mc, "gallery-" + name + ".png"));
         log("galeri resmi: gallery-" + name + ".png");
         sleep(1);
     }

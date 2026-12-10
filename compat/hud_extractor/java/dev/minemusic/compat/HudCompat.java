@@ -6,7 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
-/** Minecraft 26.x: HUD elements fill a GuiGraphicsExtractor instead of drawing with GuiGraphics. */
+/** Minecraft 26.1 - 26.3: HUD elements fill a GuiGraphicsExtractor instead of drawing with GuiGraphics. */
 public final class HudCompat {
     private HudCompat() {
     }

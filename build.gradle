@@ -38,6 +38,10 @@ subprojects {
                     rootProject.file('src/main/resources'),
                     rootProject.file('src/client/resources')
             ]
+            if (selftest && project.property('testcompat') == 'test_legacy') {
+                // The gallery test uses newer screens; 1.21.1 - 1.21.8 only run the self test.
+                java.exclude '**/GalleryTest.java'
+            }
         }
     }
 

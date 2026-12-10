@@ -9,7 +9,9 @@ pluginManagement {
 rootProject.name = 'MineMusic-NeoForge'
 
 // Each Minecraft version is its own subproject under neoforge/versions/<mc>.
-def mcVersions = ['26.1.2', '26.2', '26.3']
+// Minecraft versions that have a stable NeoForge build, plus the newest one (26.4: NeoForge is still in beta).
+def mcVersions = ['1.21.1', '1.21.3', '1.21.4', '1.21.5', '1.21.8', '1.21.10', '1.21.11',
+                  '26.1.2', '26.2', '26.3', '26.4']
 mcVersions.each { mc ->
     def name = 'neoforge' + mc.replace('.', '_')
     include name
