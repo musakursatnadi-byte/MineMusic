@@ -11,6 +11,10 @@ A client-side mod for Minecraft Java Edition:
 - Download: [modrinth.com/mod/minemusic](https://modrinth.com/mod/minemusic)
 - License: [MIT](LICENSE). You may use, share and change it; keep the license and the author's name.
 
+**Showcase video** (click to watch on YouTube):
+
+[![MineMusic showcase video](https://img.youtube.com/vi/7sVCGJP1HAo/maxresdefault.jpg)](https://youtu.be/7sVCGJP1HAo)
+
 *(Türkçe açıklama aşağıda.)*
 
 ## Features
@@ -76,6 +80,8 @@ Made by **MossEr**: the idea, the features, the testing and the hand-drawn icon.
 **Minecraft oynarken kendi müziğini dinle.** **Esc**'ye bas, **MineMusic**'e tıkla, bir YouTube linki yapıştır ya da şarkının adını yaz, **Çal**'a bas. Sen oynarken müzik arka planda çalmaya devam eder.
 
 Minecraft Java Edition için, sadece istemci tarafında çalışan bir mod: **Fabric** (1.21.11, 26.1.x, 26.2, 26.3), **Forge** ve **NeoForge** (26.1.2, 26.2, 26.3). İndirmek için: [modrinth.com/mod/minemusic](https://modrinth.com/mod/minemusic). Lisans: [MIT](LICENSE). Kullanabilir, paylaşabilir ve değiştirebilirsin; lisansı ve yapanın adını koruman yeter.
+
+Tanıtım videosu: [youtu.be/7sVCGJP1HAo](https://youtu.be/7sVCGJP1HAo)
 
 - Esc menüsünde **MineMusic** butonu (ya da **F10**)
 - YouTube **linki** ya da **şarkı adı**: ilk sonuç hemen çalar, **Diğer sonuçlar** ilk 5 sonuçtan başkasını seçtirir
